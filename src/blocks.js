@@ -26,9 +26,14 @@ export function planBlocks(converted, assets) {
       seen.add(id);
 
       const { parent_id, revision_id, ...writable } = block;
-      if (writable.table?.property) {
-        const { merge_info, ...property } = writable.table.property;
-        writable.table = { ...writable.table, property };
+      if (writable.table) {
+        // Converter output includes server-generated cells; creation uses children instead.
+        const { cells, ...table } = writable.table;
+        if (table.property) {
+          const { merge_info, ...property } = table.property;
+          table.property = property;
+        }
+        writable.table = table;
       }
       if (writable.block_type === IMAGE) {
         imageBlocks.push({ id, token: writable.image?.token });

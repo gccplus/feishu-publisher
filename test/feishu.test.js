@@ -18,7 +18,7 @@ const converted = {
     { block_id: "img", block_type: 27, image: { token: image.placeholder } },
     { block_id: "h1", block_type: 3, heading1: { elements: [] } },
     { block_id: "table", revision_id: 0, block_type: 31, children: ["cell"],
-      table: { property: { row_size: 1, column_size: 1, merge_info: [] } } },
+      table: { cells: ["cell"], property: { row_size: 1, column_size: 1, merge_info: [] } } },
   ],
 };
 const input = {
@@ -56,6 +56,7 @@ test("splits long documents by root and keeps nested blocks together", () => {
   assert.deepEqual(cell.children, [empty.block_id]);
   assert.equal(empty.block_type, 2);
   assert.equal("merge_info" in batches[1].descendants[0].table.property, false);
+  assert.equal("cells" in table.table, false);
   assert.equal("parent_id" in batches[1].descendants[1], false);
 });
 
@@ -107,6 +108,9 @@ test("publishes native blocks, uploads the image and grants management access af
   assert.equal(convert.headers.Authorization, `Bearer ${tenantToken}`);
   assert.deepEqual(JSON.parse(create.body), { title: input.title });
   assert.deepEqual(JSON.parse(insert.body).children_id, ["h1", "table", "img"]);
+  const sentTable = JSON.parse(insert.body).descendants.find((block) => block.block_type === 31);
+  assert.equal("cells" in sentTable.table, false);
+  assert.deepEqual(sentTable.children, ["cell"]);
   assert.deepEqual(JSON.parse(insert.body).descendants.at(-1).image, { token: "" });
   const form = await new Response(upload.body, {
     headers: { "content-type": upload.contentType },
@@ -215,4 +219,55 @@ test("enables public read-only access on the existing document", async () => {
   assert.deepEqual(JSON.parse(requests[1].body), { external_access: true, link_share_entity: "anyone_readable" });
   await assert.rejects(client.enablePublicReading("https://other.feishu.cn/docx/doc1", input.origin), /工作区/);
   assert.equal(requests.length, 2);
+});
+
+
+test("cleans converter table metadata in a 505-block document without changing cell order or source", () => {
+  const blocks = [], roots = [];
+  for (let tableIndex = 0; tableIndex < 11; tableIndex++) {
+    const id = `table-${tableIndex}`;
+    const cells = Array.from({ length: tableIndex < 5 ? 18 : 17 }, (_, index) => `${id}-cell-${index}`);
+    roots.push(id);
+    blocks.push({ block_id: id, block_type: 31, parent_id: "page", revision_id: 3, children: cells,
+      table: { cells, property: { row_size: 1, column_size: cells.length,
+        column_width: cells.map(() => 100), header_row: true, merge_info: cells.map(() => ({ row_span: 1, col_span: 1 })) } } });
+    for (const cell of cells) {
+      blocks.push({ block_id: cell, parent_id: id, block_type: 32, table_cell: {}, children: [`${cell}-text`] });
+      blocks.push({ block_id: `${cell}-text`, parent_id: cell, block_type: 2,
+        text: { elements: [{ text_run: { content: "cell content" } }] } });
+    }
+  }
+  for (let index = 0; index < 110; index++) {
+    roots.push(`p-${index}`);
+    blocks.push({ block_id: `p-${index}`, block_type: 2, text: { elements: [] } });
+  }
+  const source = { first_level_block_ids: roots, blocks };
+  const before = structuredClone(source);
+  const { batches } = planBlocks(source, []);
+  assert.equal(batches.length, 1);
+  assert.equal(batches[0].descendants.length, 505);
+  assert.equal(batches[0].children_id.length, 121);
+  const byId = new Map(batches[0].descendants.map((block) => [block.block_id, block]));
+  for (const block of byId.values()) {
+    assert.equal("parent_id" in block, false);
+    assert.equal("revision_id" in block, false);
+    if (block.block_type !== 31) continue;
+    assert.equal("cells" in block.table, false);
+    assert.equal("merge_info" in block.table.property, false);
+    assert.equal(block.table.property.header_row, true);
+    assert.equal(block.children.length, block.table.property.column_size);
+    assert.deepEqual(block.children, before.blocks.find((item) => item.block_id === block.block_id).table.cells);
+    for (const id of block.children) {
+      const cell = byId.get(id);
+      assert.equal(cell.block_type, 32);
+      assert.equal(byId.get(cell.children[0]).text.elements[0].text_run.content, "cell content");
+    }
+  }
+  assert.deepEqual(source, before);
+});
+
+test("removes generated cell IDs even when a converter table has no property", () => {
+  const { batches } = planBlocks({ first_level_block_ids: ["t"],
+    blocks: [{ block_id: "t", block_type: 31, table: { cells: [] } }] }, []);
+  assert.deepEqual(batches[0].descendants[0].table, {});
 });

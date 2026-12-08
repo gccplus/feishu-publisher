@@ -184,7 +184,7 @@ export default class FeishuPublisher extends Plugin {
   }
 
   diagnosticReport() {
-    return JSON.stringify({ plugin: "feishu-publisher", version: this.manifest?.version ?? "0.1.20", events: this.diagnostics }, null, 2);
+    return JSON.stringify({ plugin: "feishu-publisher", version: this.manifest?.version ?? "unknown", events: this.diagnostics }, null, 2);
   }
 
   async recordDiagnostic(event) {

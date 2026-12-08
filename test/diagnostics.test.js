@@ -51,12 +51,13 @@ test('plugin persists only the last 30 events and exposes a copyable diagnostic 
     structuredClone, crypto, Buffer, Blob, FormData, Response, setTimeout, clearTimeout };
   runInNewContext(readFileSync(new URL('../main.js', import.meta.url), 'utf8'), context);
   const plugin = new context.module.exports.default();
+  plugin.manifest = { version: "0.1.21" };
   const saved = [];
   plugin.saveData = async (data) => saved.push(data);
   for (let index = 0; index < 35; index++) await plugin.recordDiagnostic({ code: 1770001, index });
   assert.equal(saved.at(-1).diagnostics.length, 30);
   const report = JSON.parse(plugin.diagnosticReport());
-  assert.equal(report.version, '0.1.20');
+  assert.equal(report.version, '0.1.21');
   assert.equal(report.events[0].index, 5);
   assert.equal(report.events.at(-1).index, 34);
 });
