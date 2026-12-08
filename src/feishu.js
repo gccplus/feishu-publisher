@@ -1,3 +1,4 @@
+import { apiDiagnostic } from "./diagnostics.js";
 import { applyHighlights } from "./highlights.js";
 import { applyCallouts } from "./callouts.js";
 import { planBlocks } from "./blocks.js";
@@ -55,10 +56,11 @@ export class PublishError extends Error {
 }
 
 export class FeishuClient {
-  constructor(request, { appId, appSecret }) {
+  constructor(request, { appId, appSecret, diagnostic = () => {} }) {
     this.request = request;
     this.appId = appId;
     this.appSecret = appSecret;
+    this.diagnostic = diagnostic;
   }
 
   async send(stage, url, method, body, contentType = "application/json; charset=utf-8") {
@@ -83,7 +85,11 @@ export class FeishuClient {
         .find(([name]) => name.toLowerCase() === "x-tt-logid")?.[1];
       const code = Number.isInteger(json?.code) ? `，飞书错误码 ${json.code}` : "";
       const trace = logId && /^[\w-]+$/.test(logId) ? `，请求 ID ${logId}` : "";
-      const error = new Error(`${stage}失败（HTTP ${response.status}${code}${trace}）。请核对对应的飞书应用权限及发布状态。`);
+      const diagnostic = apiDiagnostic(stage, { url, body }, response, json);
+      try { await this.diagnostic(diagnostic); } catch { /* Logging must not mask the API error. */ }
+      const detail = json?.code === 1770001 ? "飞书返回请求参数无效。" : "请核对对应的飞书应用权限及发布状态。";
+      const fields = diagnostic.fields.length ? `参数字段：${diagnostic.fields.join("、")}。` : "";
+      const error = new Error(`${stage}失败（HTTP ${response.status}${code}${trace}）。${detail}${fields}可在插件设置中复制诊断日志。`);
       error.definiteFailure = response.status < 500 && Number.isInteger(json?.code) && json.code !== 0;
       throw error;
     }

@@ -13,12 +13,13 @@ Publish Markdown notes to Feishu Docs with a stable document link and native nam
 - 本地图片、Markdown 图片引用与公开网络图片自动上传。
 - Obsidian Callout 转为飞书原生提示卡片，Mermaid 使用飞书文本绘图组件。
 - 配置的协作者获得可管理权限；可按需开启互联网只读分享。
+- 发布失败时提供可复制的结构化诊断日志，不记录正文、图片地址或密钥。
 
 ## 安装
 
 社区目录上架前，请使用 [GitHub Releases](https://github.com/gccplus/feishu-publisher/releases) 手动安装：
 
-1. 在本仓库 Releases 下载 `main.js` 和 `manifest.json`，或下载整包 `feishu-publisher-0.1.19.zip`。
+1. 在本仓库 Releases 下载 `main.js` 和 `manifest.json`，或下载整包 `feishu-publisher-0.1.20.zip`。
 2. 放入仓库 `.obsidian/plugins/feishu-publisher/`。
 3. 在 Obsidian 的“设置 → 第三方插件”启用 Feishu Publisher。
 

@@ -14,13 +14,13 @@ const imageTypes = new Map([
 ]);
 
 class ResultModal extends Modal {
-  constructor(app, { title, url, message, warnings = [], platform = "飞书" }) {
+  constructor(app, { title, url, message, warnings = [], platform = "飞书", diagnostics = "" }) {
     super(app);
-    this.result = { title, url, message, warnings, platform };
+    this.result = { title, url, message, warnings, platform, diagnostics };
   }
 
   onOpen() {
-    const { title, url, message, warnings, platform } = this.result;
+    const { title, url, message, warnings, platform, diagnostics } = this.result;
     this.setTitle(title);
     this.contentEl.createEl("p", { text: message });
     if (warnings.length) {
@@ -32,6 +32,10 @@ class ResultModal extends Modal {
       href: url,
       attr: { target: "_blank", rel: "noopener noreferrer" },
     });
+    if (diagnostics) new Setting(this.contentEl).addButton((button) => button.setButtonText("复制诊断日志").onClick(async () => {
+      try { await navigator.clipboard.writeText(diagnostics); new Notice("已复制诊断日志。"); }
+      catch { new Notice("复制失败，可在插件设置中重新复制。"); }
+    }));
     new Setting(this.contentEl).addButton((button) => button.setButtonText("复制链接").onClick(async () => {
       try {
         await navigator.clipboard.writeText(url);
@@ -77,6 +81,17 @@ class PublisherSettings extends PluginSettingTab {
       .setDesc("开启后，新发布的文档允许任何获得链接的人阅读。需要自建应用具备更新文档权限的权限。")
       .addToggle((toggle) => toggle.setValue(publisher.settings.publicReadingByDefault)
         .onChange((enabled) => publisher.saveSetting("publicReadingByDefault", enabled)));
+    new Setting(containerEl).setName("发布诊断日志")
+      .setDesc("保留最近 30 次飞书接口错误的请求 ID、字段路径及块类型统计，不包含正文、图片地址或密钥。")
+      .addButton((button) => button.setButtonText("复制诊断日志").onClick(async () => {
+        try { await navigator.clipboard.writeText(publisher.diagnosticReport()); new Notice("已复制诊断日志。"); }
+        catch { new Notice("诊断日志复制失败。"); }
+      }))
+      .addButton((button) => button.setButtonText("清空").onClick(async () => {
+        publisher.diagnostics = [];
+        await publisher.saveSetting("appId", publisher.settings.appId);
+        new Notice("诊断日志已清空。");
+      }));
     new Setting(containerEl).setName("测试连接")
       .setDesc("检查应用凭证和 Markdown 转换权限。")
       .addButton((button) => button.setButtonText("测试").onClick(async () => {
@@ -99,6 +114,7 @@ export default class FeishuPublisher extends Plugin {
   settings = { ...defaults };
   saving = Promise.resolve();
   publishing = false;
+  diagnostics = [];
 
   async onload() {
     const saved = await this.loadData();
@@ -106,6 +122,7 @@ export default class FeishuPublisher extends Plugin {
       if (typeof saved?.[key] === typeof defaults[key]) this.settings[key] = saved[key];
     }
 
+    if (Array.isArray(saved?.diagnostics)) this.diagnostics = saved.diagnostics.slice(-30);
     this.addSettingTab(new PublisherSettings(this));
     this.addCommand({
       id: "publish-active-note",
@@ -159,11 +176,20 @@ export default class FeishuPublisher extends Plugin {
 
   saveSetting(key, value) {
     this.settings[key] = value;
-    const snapshot = { ...this.settings };
+    const snapshot = { ...this.settings, diagnostics: this.diagnostics };
     this.saving = this.saving.then(() => this.saveData(snapshot)).catch(() => {
       new Notice("无法保存飞书插件设置。");
     });
     return this.saving;
+  }
+
+  diagnosticReport() {
+    return JSON.stringify({ plugin: "feishu-publisher", version: this.manifest?.version ?? "0.1.20", events: this.diagnostics }, null, 2);
+  }
+
+  async recordDiagnostic(event) {
+    this.diagnostics = [...this.diagnostics, event].slice(-30);
+    await this.saveSetting("appId", this.settings.appId);
   }
 
   connection() {
@@ -173,7 +199,7 @@ export default class FeishuPublisher extends Plugin {
     if (!appSecret) throw new Error("请在 Feishu Publisher 设置中选择 App Secret。");
     const origin = documentOrigin(workspace);
     return {
-      client: new FeishuClient(requestUrl, { appId, appSecret }),
+      client: new FeishuClient(requestUrl, { appId, appSecret, diagnostic: (event) => this.recordDiagnostic(event) }),
       origin,
       collaborator: collaboratorFor(collaborator),
     };
@@ -298,7 +324,7 @@ export default class FeishuPublisher extends Plugin {
             if (error.snapshot) properties.feishu_pending_snapshot = error.snapshot;
           });
         } catch { /* The result still provides the link when local properties cannot be saved. */ }
-        new ResultModal(this.app, { title: "飞书发布未完成", url: error.url, message: error.message }).open();
+        new ResultModal(this.app, { title: "飞书发布未完成", url: error.url, message: error.message, diagnostics: this.diagnosticReport() }).open();
       } else {
         new Notice(error.message, 15000);
       }
