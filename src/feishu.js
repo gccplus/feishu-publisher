@@ -1,3 +1,4 @@
+import { applyHighlights } from "./highlights.js";
 import { applyCallouts } from "./callouts.js";
 import { planBlocks } from "./blocks.js";
 
@@ -241,10 +242,10 @@ export class FeishuClient {
     return { revision, roots };
   }
 
-  async update({ url: link, title, markdown, assets, origin, collaborator, callouts = [], warnings = [] }) {
+  async update({ url: link, title, markdown, assets, origin, collaborator, callouts = [], highlights = [], warnings = [] }) {
     const { id, url } = linkedDocument(link, origin);
     await this.authenticate();
-    const { batches, assetByBlock } = planBlocks(applyCallouts(await this.convert(markdown), callouts, warnings), assets);
+    const { batches, assetByBlock } = planBlocks(applyHighlights(applyCallouts(await this.convert(markdown), callouts, warnings), highlights), assets);
     const path = `/docx/v1/documents/${id}`;
     const metadata = await this.json("读取原文档版本", path, "GET");
     const revision = metadata?.document?.revision_id;
@@ -282,9 +283,9 @@ export class FeishuClient {
     return url;
   }
 
-  async publish({ title, markdown, assets, origin, collaborator, callouts = [], warnings = [] }) {
+  async publish({ title, markdown, assets, origin, collaborator, callouts = [], highlights = [], warnings = [] }) {
     await this.authenticate();
-    const { batches, assetByBlock } = planBlocks(applyCallouts(await this.convert(markdown), callouts, warnings), assets);
+    const { batches, assetByBlock } = planBlocks(applyHighlights(applyCallouts(await this.convert(markdown), callouts, warnings), highlights), assets);
     const document = await this.json("创建文档", "/docx/v1/documents", "POST", { title });
     const id = requireToken(document?.document?.document_id, "文档 ID");
     const path = `/docx/v1/documents/${id}`;

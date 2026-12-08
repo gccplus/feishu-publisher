@@ -1,3 +1,4 @@
+import { markHighlights } from "./highlights.js";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { gfmFromMarkdown, gfmToMarkdown } from "mdast-util-gfm";
 import { toMarkdown } from "mdast-util-to-markdown";
@@ -63,7 +64,7 @@ function webLink(url) {
 }
 
 export function prepareMarkdown(source, title) {
-  const body = removeComments(source);
+  const { source: body, highlights } = markHighlights(removeComments(source), (value) => fromMarkdown(value, parserOptions));
   const tree = fromMarkdown(body, parserOptions);
   const first = tree.children[0];
   if (first?.type === "heading" && first.depth === 1 &&
@@ -210,5 +211,5 @@ export function prepareMarkdown(source, title) {
   normalize(tree);
   const markdown = toMarkdown(tree, { extensions: [gfmToMarkdown()], fences: true }).trim();
   if (!markdown) throw new Error("这篇笔记没有可发布的正文。");
-  return { markdown, assets, callouts, warnings: [...warnings] };
+  return { markdown, assets, callouts, highlights, warnings: [...warnings] };
 }

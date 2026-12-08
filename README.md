@@ -9,6 +9,7 @@ Publish Markdown notes to Feishu Docs with a stable document link and native nam
 - 单篇笔记手动发布，首次创建、后续覆盖原文档正文。
 - 使用笔记 `version` 属性保存原生命名版本，主链接写入 `feishu_url`。
 - 标题、列表、任务、表格、引用和代码使用飞书原生块。
+- 支持 `==高亮文本==`，转换为飞书原生浅黄色背景，可与粗体、斜体和链接组合。
 - 本地图片、Markdown 图片引用与公开网络图片自动上传。
 - Obsidian Callout 转为飞书原生提示卡片，Mermaid 使用飞书文本绘图组件。
 - 配置的协作者获得可管理权限；可按需开启互联网只读分享。
@@ -17,7 +18,7 @@ Publish Markdown notes to Feishu Docs with a stable document link and native nam
 
 社区目录上架前，请使用 [GitHub Releases](https://github.com/gccplus/feishu-publisher/releases) 手动安装：
 
-1. 在本仓库 Releases 下载 `main.js` 和 `manifest.json`，或下载整包 `feishu-publisher-0.1.18.zip`。
+1. 在本仓库 Releases 下载 `main.js` 和 `manifest.json`，或下载整包 `feishu-publisher-0.1.19.zip`。
 2. 放入仓库 `.obsidian/plugins/feishu-publisher/`。
 3. 在 Obsidian 的“设置 → 第三方插件”启用 Feishu Publisher。
 

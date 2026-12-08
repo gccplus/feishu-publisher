@@ -1,10 +1,10 @@
-# 飞书统一链接与命名版本（0.1.18）
+# 飞书统一链接与命名版本（0.1.19）
 
 沿用 0.1.10 的飞书内容发布功能、协作者可管理权限，以及 0.1.16 的原文档更新能力。
 
 ## 安装与权限
 
-解压 feishu-publisher-0.1.18.zip，用 main.js、manifest.json 替换仓库 .obsidian/plugins/feishu-publisher/ 下对应文件，保留 data.json，重新启用插件。
+解压 feishu-publisher-0.1.19.zip，用 main.js、manifest.json 替换仓库 .obsidian/plugins/feishu-publisher/ 下对应文件，保留 data.json，重新启用插件。
 
 在飞书开放平台创建企业自建应用。在权限管理中开通以下**应用身份**权限，然后发布应用版本；组织可能需要管理员审核：
 
@@ -79,3 +79,9 @@ version: "1.0"
 在本仓库执行 `npm ci` 和 `npm run check`，详见根目录 README。
 
 飞书原生命名版本接口：https://open.feishu.cn/document/server-docs/docs/drive-v1/file-version/create
+
+## 高亮语法
+
+使用 `==高亮文本==`，发布后显示为飞书原生浅黄色背景。支持标题、段落、列表、表格和 Callout 内的文字，也可与粗体、斜体、链接及行内代码组合。代码块或行内代码中单独出现的 `==`、转义的 `\==`、图片路径与链接地址不参与高亮识别。未闭合或跨段落的标记保持普通文字；不支持用一对标记跨越图片或不同段落。
+
+新增或更新原文档都使用同一高亮处理逻辑，不需要增加飞书权限。尚未在真实飞书账号中验证页面渲染；如转换服务未保留内部定位标记，插件会在创建/替换正文前停止并提示。
