@@ -111,7 +111,7 @@ test("publishes native blocks, uploads the image and grants management access af
   const sentTable = JSON.parse(insert.body).descendants.find((block) => block.block_type === 31);
   assert.equal("cells" in sentTable.table, false);
   assert.deepEqual(sentTable.children, ["cell"]);
-  assert.deepEqual(JSON.parse(insert.body).descendants.at(-1).image, { token: "" });
+  assert.deepEqual(JSON.parse(insert.body).descendants.at(-1).image, {});
   const form = await new Response(upload.body, {
     headers: { "content-type": upload.contentType },
   }).formData();
@@ -270,4 +270,16 @@ test("removes generated cell IDs even when a converter table has no property", (
   const { batches } = planBlocks({ first_level_block_ids: ["t"],
     blocks: [{ block_id: "t", block_type: 31, table: { cells: [] } }] }, []);
   assert.deepEqual(batches[0].descendants[0].table, {});
+});
+
+
+test("image creation omits tokens while retaining upload mappings and Mermaid source", () => {
+  const source = structuredClone(converted);
+  const before = structuredClone(source);
+  const { batches, assetByBlock } = planBlocks(source, [image]);
+  const written = batches[0].descendants.find((block) => block.block_type === 27);
+  assert.deepEqual(written.image, {});
+  assert.equal(Object.hasOwn(written.image, "token"), false);
+  assert.equal(assetByBlock.get(written.block_id), image);
+  assert.deepEqual(source, before);
 });

@@ -37,7 +37,8 @@ export function planBlocks(converted, assets) {
       }
       if (writable.block_type === IMAGE) {
         imageBlocks.push({ id, token: writable.image?.token });
-        writable.image = { token: "" };
+        // Creation accepts an empty image; its token is assigned later via replace_image.
+        writable.image = {};
       }
       if (writable.block_type === TABLE_CELL && !writable.children?.length) {
         // Feishu requires at least one child even in an empty table cell.

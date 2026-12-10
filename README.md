@@ -19,7 +19,7 @@ Publish Markdown notes to Feishu Docs with a stable document link and native nam
 
 社区目录上架前，请使用 [GitHub Releases](https://github.com/gccplus/feishu-publisher/releases) 手动安装：
 
-1. 在本仓库 Releases 下载 `main.js` 和 `manifest.json`，或下载整包 `feishu-publisher-0.1.21.zip`。
+1. 在本仓库 Releases 下载 `main.js` 和 `manifest.json`，或下载整包 `feishu-publisher-0.1.22.zip`。
 2. 放入仓库 `.obsidian/plugins/feishu-publisher/`。
 3. 在 Obsidian 的“设置 → 第三方插件”启用 Feishu Publisher。
 

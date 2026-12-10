@@ -25,7 +25,18 @@ export function apiDiagnostic(stage, request, response, json) {
           }
         }
         result.blocks = { roots: Array.isArray(body.children_id) ? body.children_id.length : null,
-          total: body.descendants.length, types, maxTextRunLength, readOnlyFields: [...readOnly] };
+          total: body.descendants.length, types, maxTextRunLength, readOnlyFields: [...readOnly],
+          imageTokens: {
+            present: body.descendants.filter((b) => b.block_type === 27 && Object.hasOwn(b.image ?? {}, 'token')).length,
+            empty: body.descendants.filter((b) => b.block_type === 27 && b.image?.token === '').length,
+          },
+          tables: body.descendants.flatMap((b, index) => b.block_type === 31 ? [{
+            index, rows: Number.isSafeInteger(b.table?.property?.row_size) ? b.table.property.row_size : null,
+            columns: Number.isSafeInteger(b.table?.property?.column_size) ? b.table.property.column_size : null,
+            children: Array.isArray(b.children) ? b.children.length : null,
+            widths: Array.isArray(b.table?.property?.column_width)
+              ? b.table.property.column_width.slice(0, 100).map((n) => Number.isSafeInteger(n) ? n : null) : null,
+          }] : []).slice(0, 100) };
       }
     } catch { /* Do not fall back to logging the raw request. */ }
   }

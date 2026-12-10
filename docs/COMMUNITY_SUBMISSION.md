@@ -8,7 +8,7 @@
 | 名称 | Feishu Publisher |
 | 插件 ID | feishu-publisher（仍需目录校验是否可用） |
 | 作者 | gccplus |
-| 版本 | 0.1.21 |
+| 版本 | 0.1.22 |
 | 最低 Obsidian 版本 | 1.11.4 |
 | 平台 | Desktop only |
 | 许可证 | MIT |
@@ -19,7 +19,7 @@
 提交步骤：
 
 1. GitHub 公开仓库默认分支包含源码、README、LICENSE、manifest.json、锁文件和构建脚本。
-2. 确认 tag 为 `0.1.21` 的 GitHub Release 已发布，附件包含 main.js 和 manifest.json。
+2. 确认 tag 为 `0.1.22` 的 GitHub Release 已发布，附件包含 main.js 和 manifest.json。
 3. 打开 https://community.obsidian.md 并登录 Obsidian 账号；在设置中关联 GitHub 账号。
 4. 添加插件，填入实际公开仓库链接，检查目录扫描结果。
 5. 完成扫描提示的修正后发布目录条目。GitHub Release 发布成功并不等于社区目录已经上架。
